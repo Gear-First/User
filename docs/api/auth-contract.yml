@@ -1,0 +1,109 @@
+openapi: 3.0.3
+info:
+  title: user-service auth API
+  version: 0.1.0
+paths:
+  /admin/invites:
+    post:
+      summary: Create invite
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteCreateRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteResponse'
+
+  /invites/accept:
+    post:
+      summary: Accept invite and set password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteAcceptRequest'
+      responses:
+        '200': { description: OK }
+
+  /auth/login:
+    post:
+      summary: Session login (form or JSON-to-form adapter)
+      responses: { '200': { description: OK } }
+
+  /admin/users/{id}:
+    delete:
+      summary: Soft delete a user
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64 }
+      responses: { '200': { description: OK } }
+
+  /admin/users/{id}/restore:
+    post:
+      summary: Restore a soft-deleted user
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64 }
+      responses: { '200': { description: OK } }
+
+  /admin/blacklist:
+    post:
+      summary: Add to blacklist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlacklistAddRequest'
+      responses: { '201': { description: Created } }
+
+  /admin/blacklist/{id}/revoke:
+    post:
+      summary: Revoke a blacklist entry
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64 }
+      responses: { '200': { description: OK } }
+
+components:
+  schemas:
+    InviteCreateRequest:
+      type: object
+      required: [email, name, role]
+      properties:
+        email: { type: string, format: email }
+        name: { type: string }
+        phone: { type: string }
+        role:  { type: string, enum: [ADMIN, BRANCH, WAREHOUSE] }
+    InviteResponse:
+      type: object
+      properties:
+        inviteId: { type: integer, format: int64 }
+        status:   { type: string }
+    InviteAcceptRequest:
+      type: object
+      required: [token, password]
+      properties:
+        token: { type: string }
+        password: { type: string, minLength: 8 }
+    BlacklistAddRequest:
+      type: object
+      required: [reason]
+      properties:
+        userId: { type: integer, format: int64 }
+        email:  { type: string, format: email }
+        reason: { type: string }
+        expiresAt: { type: string, format: date-time }
