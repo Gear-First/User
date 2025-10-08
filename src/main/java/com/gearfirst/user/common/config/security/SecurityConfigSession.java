@@ -36,12 +36,13 @@ public class SecurityConfigSession {
                 "/h2-console",
                 "/h2-console/**",
                 "/actuator/health",
-                "/actuator/info"
+                "/actuator/info",
+                    "/health"
             ).permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
-                .formLogin(form -> form.loginPage("/login").defaultSuccessUrl("/dashboard", true))
+                .formLogin(Customizer.withDefaults())
                 .logout(logout -> logout.logoutUrl("/logout").deleteCookies("JSESSIONID"))
                 .sessionManagement(sess -> sess.sessionFixation().migrateSession());
         // Allow H2 console to be displayed in a frame
@@ -52,7 +53,7 @@ public class SecurityConfigSession {
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration c = new CorsConfiguration();
-        c.setAllowedOrigins(List.of("http://localhost:3000")); // 프론트 도메인만
+        c.setAllowedOrigins(List.of("http://localhost:8080", "http://localhost:5173")); // 허용할 도메인 리스트
         c.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
         c.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-CSRF-TOKEN"));
         c.setAllowCredentials(true);

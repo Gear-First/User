@@ -1,11 +1,9 @@
 package com.gearfirst.user.api.health;
 
-
 import com.gearfirst.user.common.exception.BadRequestException;
 import com.gearfirst.user.common.response.ApiResponse;
 import com.gearfirst.user.common.response.ErrorStatus;
 import com.gearfirst.user.common.response.SuccessStatus;
-import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,7 +17,6 @@ public class HealthCheckController {
     // 응답 시 데이터 반환 없이 응답코드, 응답 메세지만 보낼때
     @GetMapping("/health")
     public ResponseEntity<ApiResponse<Void>> healthCheck() {
-
         return ApiResponse.success_only(SuccessStatus.SEND_HEALTH_SUCCESS);
     }
 
