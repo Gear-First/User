@@ -9,12 +9,13 @@ import org.springframework.http.HttpStatus;
 @RequiredArgsConstructor(access = AccessLevel.PROTECTED)
 public enum SuccessStatus {
     /** 200 SUCCESS */
-    SEND_SAMPLE_SUCCESS(HttpStatus.OK,"샘플 조회 성공"),
+    SEND_HEALTH_SUCCESS(HttpStatus.OK,"서버 상태 OK"),
 
     /** 201 CREATED */
-    CREATE_SAMPLE_SUCCESS(HttpStatus.CREATED, "샘플 등록 성공"),
+
 
     ;
+
 
     private final HttpStatus httpStatus;
     private final String message;
