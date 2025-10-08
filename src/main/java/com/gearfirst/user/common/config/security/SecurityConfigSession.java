@@ -22,7 +22,11 @@ public class SecurityConfigSession {
     SecurityFilterChain sessionChain(HttpSecurity http) throws Exception {
         http
                 .securityMatcher("/**") // 전역, 아래서 API 제외
-                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**")) // 세션 경로는 기본 ON
+                .csrf(csrf -> {
+                    org.springframework.security.web.csrf.CookieCsrfTokenRepository repo = org.springframework.security.web.csrf.CookieCsrfTokenRepository.withHttpOnlyFalse();
+                    repo.setHeaderName("X-CSRF-TOKEN");
+                    csrf.csrfTokenRepository(repo).ignoringRequestMatchers("/api/**");
+                }) // 세션 경로는 기본 ON
                 .cors(Customizer.withDefaults())
         .authorizeHttpRequests(auth -> auth
             // Public endpoints for web UI, docs, H2 console and actuator health/info
@@ -53,8 +57,8 @@ public class SecurityConfigSession {
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration c = new CorsConfiguration();
-        c.setAllowedOrigins(List.of("http://localhost:8080", "http://localhost:5173")); // 허용할 도메인 리스트
-        c.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
+        c.setAllowedOrigins(List.of("http://localhost:5173")); // dev: vite
+        c.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         c.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-CSRF-TOKEN"));
         c.setAllowCredentials(true);
         c.setExposedHeaders(List.of("Authorization", "Refresh-Token"));
