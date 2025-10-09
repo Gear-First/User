@@ -1,3 +1,7 @@
 spring:
   profiles:
     active: local-h2
+jwt:
+  secret: "my-very-secret-jwt-key-should-be-long-enough-1234567890"
+  access-token-expire-ms: 900000   # 15분
+  refresh-token-expire-ms: 1209600000 # 14일
