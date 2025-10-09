@@ -88,12 +88,12 @@ class IntegrationAuthFlowTest {
         // ADMIN 권한 요청
         headers.setBearerAuth(adminToken);
         HttpEntity<InviteCreateRequest> adminRequest = new HttpEntity<>(req, headers);
-        ResponseEntity<String> adminResponse = restTemplate.postForEntity("/admin/invites", adminRequest, String.class);
+        ResponseEntity<String> adminResponse = restTemplate.postForEntity("/api/v1/admin/invites", adminRequest, String.class);
         assertThat(adminResponse.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         // USER 권한 요청
         headers.setBearerAuth(userToken);
         HttpEntity<InviteCreateRequest> userRequest = new HttpEntity<>(req, headers);
-        ResponseEntity<String> userResponse = restTemplate.postForEntity("/admin/invites", userRequest, String.class);
+        ResponseEntity<String> userResponse = restTemplate.postForEntity("/api/v1/admin/invites", userRequest, String.class);
         assertThat(userResponse.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     }
 
@@ -108,7 +108,7 @@ class IntegrationAuthFlowTest {
         req.setName("실패케이스");
         req.setRole("USER");
         HttpEntity<InviteCreateRequest> request = new HttpEntity<>(req, headers);
-        ResponseEntity<String> response = restTemplate.postForEntity("/admin/invites", request, String.class);
+        ResponseEntity<String> response = restTemplate.postForEntity("/api/v1/admin/invites", request, String.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
@@ -122,7 +122,7 @@ class IntegrationAuthFlowTest {
         req.setName("실패케이스");
         req.setRole("USER");
         HttpEntity<InviteCreateRequest> request = new HttpEntity<>(req, headers);
-        ResponseEntity<String> response = restTemplate.postForEntity("/admin/invites", request, String.class);
+        ResponseEntity<String> response = restTemplate.postForEntity("/api/v1/admin/invites", request, String.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 

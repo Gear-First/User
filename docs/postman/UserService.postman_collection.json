@@ -1,0 +1,291 @@
+{
+  "info": {
+    "name": "UserService - Local H2",
+    "description": "Phase1/Phase2 통합 플로우: 관리자 로그인 → 초대 → 초대 수락 → 유저 로그인 → 로그아웃/재발급 → 관리자 세션 관리 → 헬스체크",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Phase1 - Admin",
+      "item": [
+        {
+          "name": "Admin Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/x-www-form-urlencoded"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {"key": "email", "value": "{{adminEmail}}", "type": "text"},
+                {"key": "password", "value": "{{adminPassword}}", "type": "text"}
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('Admin login success', function () {",
+                  "  pm.expect(pm.response.code).to.equal(200);",
+                  "  pm.expect(json).to.have.property('success', true);",
+                  "  pm.expect(json).to.have.property('data');",
+                  "  pm.expect(json.data).to.have.property('accessToken');",
+                  "  pm.expect(json.data).to.have.property('refreshToken');",
+                  "});",
+                  "pm.environment.set('adminAccessToken', json.data.accessToken);",
+                  "pm.environment.set('adminRefreshToken', json.data.refreshToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Invite (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{adminAccessToken}}"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/invites",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "invites"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"name\": \"{{userName}}\",\n  \"role\": \"{{userRole}}\",\n  \"phone\": \"{{userPhone}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('Invite created', function () {",
+                  "  pm.expect(pm.response.code).to.equal(201);",
+                  "  pm.expect(json).to.have.property('success', true);",
+                  "  pm.expect(json).to.have.property('data');",
+                  "  pm.expect(json.data).to.have.property('token');",
+                  "});",
+                  "pm.environment.set('inviteToken', json.data.token);",
+                  "if (json.data && json.data.expiresAt) { pm.environment.set('inviteExpiresAt', json.data.expiresAt); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Phase2 - User",
+      "item": [
+        {
+          "name": "Accept Invite (Public)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/invites/accept",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "invites", "accept"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{inviteToken}}\",\n  \"password\": \"{{userPassword}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('Invite accepted', function () {",
+                  "  pm.expect(pm.response.code).to.equal(200);",
+                  "  pm.expect(json).to.have.property('success', true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "User Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/x-www-form-urlencoded"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {"key": "email", "value": "{{userEmail}}", "type": "text"},
+                {"key": "password", "value": "{{userPassword}}", "type": "text"}
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('User login success', function () {",
+                  "  pm.expect(pm.response.code).to.equal(200);",
+                  "  pm.expect(json).to.have.property('success', true);",
+                  "  pm.expect(json).to.have.property('data');",
+                  "});",
+                  "pm.environment.set('userAccessToken', json.data.accessToken);",
+                  "pm.environment.set('userRefreshToken', json.data.refreshToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "User Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{userAccessToken}}"},
+              {"key": "Content-Type", "value": "application/x-www-form-urlencoded"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "logout"]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {"key": "accessToken", "value": "{{userAccessToken}}", "type": "text"},
+                {"key": "refreshToken", "value": "{{userRefreshToken}}", "type": "text"}
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('User logout success', function () {",
+                  "  pm.expect(pm.response.code).to.equal(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token Reissue",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/x-www-form-urlencoded"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/reissue",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "reissue"]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {"key": "refreshToken", "value": "{{userRefreshToken}}", "type": "text"}
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('Token reissue success', function () {",
+                  "  pm.expect(pm.response.code).to.equal(200);",
+                  "  pm.expect(json).to.have.property('success', true);",
+                  "});",
+                  "pm.environment.set('userAccessToken', json.data.accessToken);",
+                  "if (json.data.refreshToken) { pm.environment.set('userRefreshToken', json.data.refreshToken); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin - Session Management",
+      "item": [
+        {
+          "name": "Get User Sessions (ADMIN)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{adminAccessToken}}"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/users/{{userId}}/sessions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "users", "{{userId}}", "sessions"]
+            }
+          }
+        },
+        {
+          "name": "Revoke User Sessions (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{adminAccessToken}}"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/users/{{userId}}/revoke-session",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admin", "users", "{{userId}}", "revoke-session"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "health"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

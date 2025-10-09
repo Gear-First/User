@@ -49,7 +49,7 @@ class InviteControllerTest {
             }
         """;
 
-        mockMvc.perform(post("/admin/invites")
+        mockMvc.perform(post("/api/v1/admin/invites")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestBody)
                 .with(csrf())
@@ -79,7 +79,7 @@ class InviteControllerTest {
               "password": "Test1234!"
             }
         """;
-        mockMvc.perform(post("/invites/accept")
+        mockMvc.perform(post("/api/v1/invites/accept")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestBody)
                 .with(csrf())
@@ -106,7 +106,7 @@ class InviteControllerTest {
               "password": "short"
             }
         """;
-        mockMvc.perform(post("/invites/accept")
+        mockMvc.perform(post("/api/v1/invites/accept")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestBody)
                 .with(csrf())
@@ -124,7 +124,7 @@ class InviteControllerTest {
               "password": "Test1234!"
             }
         """;
-        mockMvc.perform(post("/invites/accept")
+        mockMvc.perform(post("/api/v1/invites/accept")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestBody)
                 .with(csrf())
@@ -150,7 +150,7 @@ class InviteControllerTest {
               "password": "Test1234!"
             }
         """;
-        mockMvc.perform(post("/invites/accept")
+        mockMvc.perform(post("/api/v1/invites/accept")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestBody)
                 .with(csrf())
@@ -177,7 +177,7 @@ class InviteControllerTest {
               "password": "Test1234!"
             }
         """;
-        mockMvc.perform(post("/invites/accept")
+        mockMvc.perform(post("/api/v1/invites/accept")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestBody)
                 .with(csrf())

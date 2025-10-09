@@ -19,10 +19,10 @@ public class AdminSeeder implements ApplicationRunner {
     private final JdbcTemplate jdbcTemplate;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${security.admin.email:admin@gearfirst.local}")
+    @Value("${jwt.admin.email:admin@gearfirst.local}")
     private String adminEmail;
 
-    @Value("${security.admin.password:Admin!234}")
+    @Value("${jwt.admin.password:Admin!234}")
     private String adminPassword;
 
     public AdminSeeder(JdbcTemplate jdbcTemplate, PasswordEncoder passwordEncoder) {
@@ -34,8 +34,9 @@ public class AdminSeeder implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         try {
             Integer count = jdbcTemplate.queryForObject(
-                "select count(1) from users where role = 'ADMIN' and deleted_at is null",
-                Integer.class
+                "select count(1) from users where email = ? and deleted_at is null",
+                Integer.class,
+                adminEmail
             );
             if (count != null && count > 0) {
                 return; // admin already exists
@@ -49,9 +50,9 @@ public class AdminSeeder implements ApplicationRunner {
         String hashed = passwordEncoder.encode(adminPassword);
         jdbcTemplate.update(
             "insert into users (email, name, phone, password_hash, role, status, enabled, created_at, updated_at) " +
-                "values (?,?,?,?, 'ADMIN', 'ACTIVE', true, now(), now())",
+                "values (?,?,?,?, 'ROLE_ADMIN', 'ACTIVE', true, now(), now())",
             adminEmail,
-            "Admin",
+            "Administrator",
             null,
             hashed
         );

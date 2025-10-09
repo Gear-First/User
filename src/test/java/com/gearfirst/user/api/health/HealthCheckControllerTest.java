@@ -26,7 +26,7 @@ class HealthCheckControllerTest {
 
     @Test
     void health_should_return_success() throws Exception {
-        mockMvc.perform(get("/health"))
+        mockMvc.perform(get("/api/v1/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.status").value(200));

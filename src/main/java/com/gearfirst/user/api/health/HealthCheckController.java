@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @Tag(name="HealthCheck", description = "HealthCheck 관련 API 입니다.")
-@RequestMapping("/api/v1/health")
+@RequestMapping({"/api/v1/health"})
 public class HealthCheckController {
 
     // 응답 시 데이터 반환 없이 응답코드, 응답 메세지만 보낼때

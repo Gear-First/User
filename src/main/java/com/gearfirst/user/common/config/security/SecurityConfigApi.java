@@ -43,7 +43,22 @@ public class SecurityConfigApi {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(new JwtAuthenticationFilter(jwtProvider, tokenBlacklistService), UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        // 공개 엔드포인트 (토큰 불필요)
+                        .requestMatchers(
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/reissue",
+                                "/api/v1/invites/accept",
+                                "/api/v1/health",
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html"
+                        ).permitAll()
+                        // 관리자 전용 엔드포인트
+                        .requestMatchers(
+                                "/api/v1/admin/**",
+                                "/admin/**"
+                        ).hasRole("ADMIN")
+                        // 그 외는 인증 필요
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
         return http.build();

@@ -46,7 +46,7 @@ public class SecurityConfigSession {
             // Public endpoints for web UI, docs, H2 console and actuator health/info
             .requestMatchers(
                 "/login",
-                "/invites/accept/**",
+                "/api/v1/invites/accept",
                 "/swagger-ui.html",
                 "/swagger-ui/index.html",
                 "/swagger-ui/**",

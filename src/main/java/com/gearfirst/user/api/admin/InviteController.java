@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/admin/invites")
+@RequestMapping({"/api/v1/admin/invites"})
 @RequiredArgsConstructor
 public class InviteController {
     private final AuthService authService;
@@ -32,5 +32,4 @@ public class InviteController {
         InviteResponse response = authService.createInvite(request);
         return ApiResponse.success(SuccessStatus.INVITE_CREATED, response);
     }
-
 }
