@@ -10,6 +10,8 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -18,6 +20,9 @@ class HealthCheckControllerTest {
 
     @Autowired
     MockMvc mockMvc;
+
+    @MockBean
+    JwtDecoder jwtDecoder;
 
     @Test
     void health_should_return_success() throws Exception {

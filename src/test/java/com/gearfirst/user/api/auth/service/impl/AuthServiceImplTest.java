@@ -6,6 +6,7 @@ import com.gearfirst.user.api.auth.entity.User;
 import com.gearfirst.user.api.auth.entity.WhitelistInvite;
 import com.gearfirst.user.api.auth.repository.UserRepository;
 import com.gearfirst.user.api.auth.repository.WhitelistInviteRepository;
+import com.gearfirst.user.common.exception.BadRequestException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -59,52 +60,57 @@ class AuthServiceImplTest {
     }
 
     @Test
-    @DisplayName("만료된 초대: 예외 발생")
-    void acceptInvite_expired() {
+    @DisplayName("이미 사용된 초대 토큰 예외")
+    void acceptInvite_alreadyUsed() {
         WhitelistInvite invite = new WhitelistInvite();
-        invite.setToken("expired");
-        invite.setExpiresAt(Instant.now().minusSeconds(10));
-        when(whitelistInviteRepository.findByToken("expired")).thenReturn(Optional.of(invite));
-        InviteAcceptRequest req = new InviteAcceptRequest("expired", "Test1234!");
-        assertThatThrownBy(() -> authService.acceptInvite(req))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("expired");
-    }
-
-    @Test
-    @DisplayName("이미 사용된 초대: 예외 발생")
-    void acceptInvite_used() {
-        WhitelistInvite invite = new WhitelistInvite();
-        invite.setToken("used");
+        invite.setEmail("test@example.com");
+        invite.setToken("token-123");
         invite.setExpiresAt(Instant.now().plusSeconds(3600));
         invite.setUsedAt(Instant.now());
-        when(whitelistInviteRepository.findByToken("used")).thenReturn(Optional.of(invite));
-        InviteAcceptRequest req = new InviteAcceptRequest("used", "Test1234!");
+        when(whitelistInviteRepository.findByToken("token-123")).thenReturn(Optional.of(invite));
+        InviteAcceptRequest req = new InviteAcceptRequest("token-123", "Test1234!");
         assertThatThrownBy(() -> authService.acceptInvite(req))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("used");
+                .isInstanceOf(BadRequestException.class);
     }
 
     @Test
-    @DisplayName("잘못된 토큰: 예외 발생")
-    void acceptInvite_invalidToken() {
-        when(whitelistInviteRepository.findByToken("notfound")).thenReturn(Optional.empty());
-        InviteAcceptRequest req = new InviteAcceptRequest("notfound", "Test1234!");
+    @DisplayName("만료된 초대 토큰 예외")
+    void acceptInvite_expired() {
+        WhitelistInvite invite = new WhitelistInvite();
+        invite.setEmail("test@example.com");
+        invite.setToken("token-123");
+        invite.setExpiresAt(Instant.now().minusSeconds(10));
+        when(whitelistInviteRepository.findByToken("token-123")).thenReturn(Optional.of(invite));
+        InviteAcceptRequest req = new InviteAcceptRequest("token-123", "Test1234!");
         assertThatThrownBy(() -> authService.acceptInvite(req))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Invalid invite token");
+                .isInstanceOf(BadRequestException.class);
     }
 
     @Test
-    @DisplayName("비밀번호 정책 위반: 예외 발생")
+    @DisplayName("이미 가입된 이메일 예외")
+    void acceptInvite_emailDuplicate() {
+        WhitelistInvite invite = new WhitelistInvite();
+        invite.setEmail("test@example.com");
+        invite.setToken("token-123");
+        invite.setExpiresAt(Instant.now().plusSeconds(3600));
+        when(whitelistInviteRepository.findByToken("token-123")).thenReturn(Optional.of(invite));
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(new User()));
+        InviteAcceptRequest req = new InviteAcceptRequest("token-123", "Test1234!");
+        assertThatThrownBy(() -> authService.acceptInvite(req))
+                .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    @DisplayName("비밀번호 정책 위반 예외")
     void acceptInvite_passwordPolicy() {
         WhitelistInvite invite = new WhitelistInvite();
-        invite.setToken("pwfail");
+        invite.setEmail("test@example.com");
+        invite.setToken("token-123");
         invite.setExpiresAt(Instant.now().plusSeconds(3600));
-        when(whitelistInviteRepository.findByToken("pwfail")).thenReturn(Optional.of(invite));
-        InviteAcceptRequest req = new InviteAcceptRequest("pwfail", "short");
+        when(whitelistInviteRepository.findByToken("token-123")).thenReturn(Optional.of(invite));
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.empty());
+        InviteAcceptRequest req = new InviteAcceptRequest("token-123", "weak");
         assertThatThrownBy(() -> authService.acceptInvite(req))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Password policy");
+                .isInstanceOf(BadRequestException.class);
     }
 }

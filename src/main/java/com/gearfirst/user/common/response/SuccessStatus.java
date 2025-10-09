@@ -11,11 +11,8 @@ public enum SuccessStatus {
     /** 200 SUCCESS */
     SEND_HEALTH_SUCCESS(HttpStatus.OK,"서버 상태 OK"),
 
-    /** 201 CREATED */
-
-
+    INVITE_CREATED(HttpStatus.CREATED, "회원 초대가 생성되었습니다"),
     ;
-
 
     private final HttpStatus httpStatus;
     private final String message;

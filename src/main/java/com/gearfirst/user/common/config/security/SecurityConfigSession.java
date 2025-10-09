@@ -25,7 +25,8 @@ public class SecurityConfigSession {
                 .csrf(csrf -> {
                     org.springframework.security.web.csrf.CookieCsrfTokenRepository repo = org.springframework.security.web.csrf.CookieCsrfTokenRepository.withHttpOnlyFalse();
                     repo.setHeaderName("X-CSRF-TOKEN");
-                    csrf.csrfTokenRepository(repo).ignoringRequestMatchers("/api/**");
+                    csrf.csrfTokenRepository(repo)
+                        .ignoringRequestMatchers("/api/**", "/h2-console/**");
                 }) // 세션 경로는 기본 ON
                 .cors(Customizer.withDefaults())
         .authorizeHttpRequests(auth -> auth

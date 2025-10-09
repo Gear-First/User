@@ -5,6 +5,8 @@ import com.gearfirst.user.api.auth.dto.request.InviteAcceptRequest;
 import com.gearfirst.user.api.auth.dto.response.InviteResponse;
 import com.gearfirst.user.api.auth.entity.User;
 import com.gearfirst.user.api.auth.entity.WhitelistInvite;
+import com.gearfirst.user.common.exception.BadRequestException;
+import com.gearfirst.user.common.response.ErrorStatus;
 import com.gearfirst.user.api.auth.repository.UserRepository;
 import com.gearfirst.user.api.auth.repository.WhitelistInviteRepository;
 import com.gearfirst.user.api.auth.service.AuthService;
@@ -42,17 +44,21 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public String acceptInvite(InviteAcceptRequest request) {
         WhitelistInvite invite = whitelistInviteRepository.findByToken(request.getToken())
-                .orElseThrow(() -> new IllegalArgumentException("Invalid invite token"));
+                .orElseThrow(() -> new BadRequestException(ErrorStatus.INVALID_INVITE_TOKEN));
         if (invite.getUsedAt() != null) {
-            throw new IllegalStateException("Invite already used");
+            throw new BadRequestException(ErrorStatus.INVITE_ALREADY_USED);
         }
         if (invite.getExpiresAt().isBefore(java.time.Instant.now())) {
-            throw new IllegalStateException("Invite expired");
+            throw new BadRequestException(ErrorStatus.INVITE_EXPIRED);
+        }
+        // 이메일 중복 가입 방지
+        if (userRepository.findByEmail(invite.getEmail()).isPresent()) {
+            throw new BadRequestException(ErrorStatus.INVITE_EMAIL_DUPLICATE);
         }
         // 비밀번호 정책 검증(정규식: 8자 이상, 대/소/숫/특수문자 각 1개 이상)
         String password = request.getPassword();
         if (password == null || !password.matches("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[!@#$%^&*()_+\\-=`~{}\\[\\]:;\"'<>,.?/]).{8,}$")) {
-            throw new IllegalArgumentException("Password policy violation: 8자 이상, 대/소/숫/특수문자 각 1개 이상 포함");
+            throw new BadRequestException(ErrorStatus.INVITE_PASSWORD_POLICY);
         }
         // 사용자 생성
         User user = new User();
