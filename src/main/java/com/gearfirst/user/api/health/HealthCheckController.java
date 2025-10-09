@@ -10,10 +10,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @Tag(name="HealthCheck", description = "HealthCheck 관련 API 입니다.")
+@RequestMapping("/api/v1/health")
 public class HealthCheckController {
 
     // 응답 시 데이터 반환 없이 응답코드, 응답 메세지만 보낼때
@@ -21,7 +23,7 @@ public class HealthCheckController {
     @ApiResponses({
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "정상 응답")
     })
-    @GetMapping("/health")
+    @GetMapping("")
     public ResponseEntity<ApiResponse<Void>> healthCheck() {
         return ApiResponse.success_only(SuccessStatus.SEND_HEALTH_SUCCESS);
     }
@@ -31,7 +33,7 @@ public class HealthCheckController {
     @ApiResponses({
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "정상 응답")
     })
-    @GetMapping("/health-check-data")
+    @GetMapping("/check-data")
     public ResponseEntity<ApiResponse<String>> healthCheckData() {
         return ApiResponse.success(SuccessStatus.SEND_HEALTH_SUCCESS, "OK");
     }

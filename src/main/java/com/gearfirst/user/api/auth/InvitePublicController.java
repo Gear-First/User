@@ -16,7 +16,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/invites")
+@RequestMapping("/api/v1/invites")
 @RequiredArgsConstructor
 public class InvitePublicController {
     private final AuthService authService;
