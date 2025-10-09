@@ -12,7 +12,9 @@ public enum SuccessStatus {
     SEND_HEALTH_SUCCESS(HttpStatus.OK,"서버 상태 OK"),
 
     INVITE_CREATED(HttpStatus.CREATED, "회원 초대가 생성되었습니다"),
-    ;
+    LOGOUT_SUCCESS(HttpStatus.OK, "로그아웃 되었습니다"),
+    LOGIN_SUCCESS(HttpStatus.OK, "로그인 되었습니다"),
+    SEND_TOKEN_REISSUE_SUCCESS(HttpStatus.OK, "토큰 재발급 성공"),;
 
     private final HttpStatus httpStatus;
     private final String message;

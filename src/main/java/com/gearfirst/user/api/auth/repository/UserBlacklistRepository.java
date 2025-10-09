@@ -14,4 +14,6 @@ public interface UserBlacklistRepository extends JpaRepository<UserBlacklist, Lo
 
     @Query("select ub from UserBlacklist ub where ub.user.id = :userId and ub.revokedAt is null and (ub.expiresAt is null or ub.expiresAt > :now)")
     Optional<UserBlacklist> findActiveByUserId(@Param("userId") Long userId, @Param("now") Instant now);
+
+    boolean existsByToken(String token);
 }

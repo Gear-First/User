@@ -41,9 +41,17 @@ public class UserBlacklist {
     @Column(name = "revoked_by")
     private Long revokedBy;
 
+    @Column(length = 255)
+    private String token;
+
     public boolean isActive() {
         if (revokedAt != null) return false;
         if (expiresAt != null && Instant.now().isAfter(expiresAt)) return false;
         return true;
+    }
+
+    public UserBlacklist(String token) {
+        this.token = token;
+        this.createdAt = Instant.now();
     }
 }

@@ -43,9 +43,9 @@ class InviteControllerTest {
     void createInvite_should_return_201_and_token() throws Exception {
         String requestBody = """
             {
-              \"email\": \"testuser@example.com\",
-              \"name\": \"테스트유저\",
-              \"role\": \"ADMIN\"
+              "email": "testuser@example.com",
+              "name": "테스트유저",
+              "role": "ADMIN"
             }
         """;
 
@@ -56,14 +56,14 @@ class InviteControllerTest {
                 // TODO: 인증/권한 Mock 처리 필요 시 추가
         )
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.token").exists())
-                .andExpect(jsonPath("$.email").value("testuser@example.com"))
-                .andExpect(jsonPath("$.expiresAt").exists());
+                .andExpect(jsonPath("$.data.token").exists())
+                .andExpect(jsonPath("$.data.email").value("testuser@example.com"))
+                .andExpect(jsonPath("$.data.expiresAt").exists());
     }
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    @DisplayName("[RED] 초대 수락 성공: 200, email 반환 및 used_at 마킹")
+    @DisplayName("초대 수락 성공: 200, email 반환 및 used_at 마킹")
     void createUserByInvite_should_return_200_and_mark_used() throws Exception {
         // given: 사용되지 않고 만료되지 않은 초대 저장
         WhitelistInvite invite = new WhitelistInvite();
@@ -75,8 +75,8 @@ class InviteControllerTest {
         whitelistInviteRepository.save(invite);
         String requestBody = """
             {
-              \"token\": \"test-invite-token\",
-              \"password\": \"Test1234!\"
+              "token": "test-invite-token",
+              "password": "Test1234!"
             }
         """;
         mockMvc.perform(post("/invites/accept")
@@ -90,7 +90,7 @@ class InviteControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    @DisplayName("[RED] 초대 수락 실패: 비밀번호 정책 위반")
+    @DisplayName("초대 수락 실패: 비밀번호 정책 위반")
     void acceptInvite_should_fail_on_password_policy() throws Exception {
         // given: 정상 초대 저장
         WhitelistInvite invite = new WhitelistInvite();
@@ -102,8 +102,8 @@ class InviteControllerTest {
         whitelistInviteRepository.save(invite);
         String requestBody = """
             {
-              \"token\": \"test-invite-token\",
-              \"password\": \"short\"
+              "token": "test-invite-token",
+              "password": "short"
             }
         """;
         mockMvc.perform(post("/invites/accept")
@@ -116,12 +116,12 @@ class InviteControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    @DisplayName("[RED] 초대 수락 실패: 잘못된 토큰")
+    @DisplayName("초대 수락 실패: 잘못된 토큰")
     void acceptInvite_should_fail_on_invalid_token() throws Exception {
         String requestBody = """
             {
-              \"token\": \"not-exist-token\",
-              \"password\": \"Test1234!\"
+              "token": "not-exist-token",
+              "password": "Test1234!"
             }
         """;
         mockMvc.perform(post("/invites/accept")
@@ -134,7 +134,7 @@ class InviteControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    @DisplayName("[RED] 초대 수락 실패: 만료된 초대")
+    @DisplayName("초대 수락 실패: 만료된 초대")
     void acceptInvite_should_fail_on_expired_invite() throws Exception {
         // given: 만료된 초대 저장
         WhitelistInvite invite = new WhitelistInvite();
@@ -146,8 +146,8 @@ class InviteControllerTest {
         whitelistInviteRepository.save(invite);
         String requestBody = """
             {
-              \"token\": \"expired-invite-token\",
-              \"password\": \"Test1234!\"
+              "token": "expired-invite-token",
+              "password": "Test1234!"
             }
         """;
         mockMvc.perform(post("/invites/accept")
@@ -160,7 +160,7 @@ class InviteControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    @DisplayName("[RED] 초대 수락 실패: 이미 사용된 초대")
+    @DisplayName("초대 수락 실패: 이미 사용된 초대")
     void acceptInvite_should_fail_on_used_invite() throws Exception {
         // given: used_at이 채워진 초대 저장
         WhitelistInvite invite = new WhitelistInvite();
@@ -173,8 +173,8 @@ class InviteControllerTest {
         whitelistInviteRepository.save(invite);
         String requestBody = """
             {
-              \"token\": \"used-invite-token\",
-              \"password\": \"Test1234!\"
+              "token": "used-invite-token",
+              "password": "Test1234!"
             }
         """;
         mockMvc.perform(post("/invites/accept")

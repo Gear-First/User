@@ -32,8 +32,10 @@ public class User {
     private String role; // e.g., ROLE_ADMIN, ROLE_USER
 
     @Column(nullable = false, length = 30)
+    @Builder.Default
     private String status = "ACTIVE"; // ACTIVE, SOFT_DELETED, etc.
 
+    @Builder.Default
     private Boolean enabled = Boolean.FALSE;
 
     @Column(name = "last_login_at")
@@ -49,9 +51,11 @@ public class User {
     private String deletedReason;
 
     @Column(name = "created_at", nullable = false)
+    @Builder.Default
     private Instant createdAt = Instant.now();
 
     @Column(name = "updated_at", nullable = false)
+    @Builder.Default
     private Instant updatedAt = Instant.now();
 
     @PrePersist
