@@ -18,7 +18,10 @@ spring:
 springdoc.swagger-ui.path: /swagger-ui.html
 security:
   jwt:
-    secret: dev-local-secret-please-change
+    secret: 0123456789abcdef0123456789abcdef
+jwt:
+  secret: 0123456789abcdef0123456789abcdef
+  # 위와 동일하게 추가
   admin:
     email: admin@gearfirst.local
     password: Admin!234

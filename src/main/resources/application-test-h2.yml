@@ -6,3 +6,8 @@ spring:
   jpa:
     hibernate.ddl-auto: create-drop
   flyway.enabled: false
+security:
+  jwt:
+    secret: 0123456789abcdef0123456789abcdef
+jwt:
+  secret: 0123456789abcdef0123456789abcdef

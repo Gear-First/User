@@ -30,23 +30,25 @@ public class JwtProvider {
     /**
      * category: "access" 또는 "refresh" id: 사용자 id role: 사용자 권한 expiredMs: 만료 시간(ms)
      */
-    public String createJwt(String category, Long id, String role, Long expiredMs) {
+    public String createJwt(String category, Long id, String role, String email, Long expiredMs) {
         return Jwts.builder()
                 .claim("category", category)
                 .claim("id", id)
                 .claim("role", role)
+                .claim("email", email)
+                .claim("authorities", java.util.Collections.singletonList(role))
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + expiredMs))
                 .signWith(secretKey)
                 .compact();
     }
 
-    public String createAccessToken(Long id, String role) {
-        return createJwt("access", id, role, accessTokenExpireMs);
+    public String createAccessToken(Long id, String role, String email) {
+        return createJwt("access", id, role, email, accessTokenExpireMs);
     }
 
-    public String createRefreshToken(Long id, String role) {
-        return createJwt("refresh", id, role, refreshTokenExpireMs);
+    public String createRefreshToken(Long id, String role, String email) {
+        return createJwt("refresh", id, role, email, refreshTokenExpireMs);
     }
 
     public boolean validateToken(String token) {
@@ -70,6 +72,11 @@ public class JwtProvider {
     public String getCategory(String token) {
         return Jwts.parser().verifyWith(secretKey).build().parseSignedClaims(token).getPayload()
                 .get("category", String.class);
+    }
+
+    public String getEmail(String token) {
+        // JJWT 0.11.x 이상에서 권장되는 방식: verifyWith + build + parseSignedClaims
+        return Jwts.parser().verifyWith(secretKey).build().parseSignedClaims(token).getPayload().get("email", String.class);
     }
 
     public boolean isExpired(String token) {

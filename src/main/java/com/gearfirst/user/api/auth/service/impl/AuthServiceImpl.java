@@ -11,6 +11,7 @@ import com.gearfirst.user.api.auth.repository.UserRepository;
 import com.gearfirst.user.api.auth.repository.WhitelistInviteRepository;
 import com.gearfirst.user.api.auth.service.AuthService;
 import com.gearfirst.user.api.auth.util.JwtProvider;
+import com.gearfirst.user.common.config.security.TokenBlacklistService;
 import com.gearfirst.user.common.exception.BadRequestException;
 import com.gearfirst.user.common.response.ErrorStatus;
 import com.gearfirst.user.common.util.JwtUtil;
@@ -33,6 +34,7 @@ public class AuthServiceImpl implements AuthService {
     private JwtUtil jwtUtil;
     private UserBlacklistRepository userBlacklistRepository;
     private final JwtProvider jwtProvider;
+    private final TokenBlacklistService tokenBlacklistService;
     // 임시 Refresh Token 저장소 (운영 시 Redis/DB로 대체)
     private final Map<String, String> refreshTokenStore = new ConcurrentHashMap<>();
     // 임시 블랙리스트 (운영 시 Redis/DB로 대체)
@@ -96,9 +98,11 @@ public class AuthServiceImpl implements AuthService {
         if (!passwordEncoder.matches(password, user.getPasswordHash())) {
             throw new BadRequestException(ErrorStatus.INVALID_PASSWORD);
         }
-        String accessToken = jwtProvider.createAccessToken(user.getId(), user.getRole());
-        String refreshToken = jwtProvider.createRefreshToken(user.getId(), user.getRole());
+        String accessToken = jwtProvider.createAccessToken(user.getId(), user.getRole(), user.getEmail());
+        String refreshToken = jwtProvider.createRefreshToken(user.getId(), user.getRole(), user.getEmail());
         refreshTokenStore.put(refreshToken, user.getEmail());
+        tokenBlacklistService.storeToken(user.getId(), accessToken);
+        tokenBlacklistService.storeToken(user.getId(), refreshToken);
         return new LoginResponseDto(accessToken, refreshToken, user.getEmail(), user.getName(), user.getRole());
     }
 
@@ -110,7 +114,8 @@ public class AuthServiceImpl implements AuthService {
         String email = refreshTokenStore.get(refreshToken);
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new BadRequestException(ErrorStatus.USER_NOT_FOUND));
-        String newAccessToken = jwtProvider.createAccessToken(user.getId(), user.getRole());
+        String newAccessToken = jwtProvider.createAccessToken(user.getId(), user.getRole(), user.getEmail());
+        tokenBlacklistService.storeToken(user.getId(), newAccessToken);
         Map<String, String> result = new HashMap<>();
         result.put("accessToken", newAccessToken);
         return result;
