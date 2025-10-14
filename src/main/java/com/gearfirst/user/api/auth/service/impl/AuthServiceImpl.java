@@ -13,6 +13,7 @@ import com.gearfirst.user.api.auth.service.AuthService;
 import com.gearfirst.user.api.auth.util.JwtProvider;
 import com.gearfirst.user.common.config.security.TokenBlacklistService;
 import com.gearfirst.user.common.exception.BadRequestException;
+import com.gearfirst.user.common.exception.UnAuthorizedException;
 import com.gearfirst.user.common.response.ErrorStatus;
 import com.gearfirst.user.common.util.JwtUtil;
 import java.time.Instant;
@@ -37,8 +38,6 @@ public class AuthServiceImpl implements AuthService {
     private final TokenBlacklistService tokenBlacklistService;
     // 임시 Refresh Token 저장소 (운영 시 Redis/DB로 대체)
     private final Map<String, String> refreshTokenStore = new ConcurrentHashMap<>();
-    // 임시 블랙리스트 (운영 시 Redis/DB로 대체)
-    private final Map<String, Long> tokenBlacklist = new ConcurrentHashMap<>();
 
     @Override
     public InviteResponse createInvite(InviteCreateRequest request) {
@@ -95,6 +94,10 @@ public class AuthServiceImpl implements AuthService {
     public LoginResponseDto loginWithJwt(String email, String password) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new BadRequestException(ErrorStatus.USER_NOT_FOUND));
+        // 블랙리스트 사용자 차단
+        if (tokenBlacklistService.isUserBlacklisted(user.getId())) {
+            throw new UnAuthorizedException(ErrorStatus.USER_BLACKLISTED);
+        }
         if (!passwordEncoder.matches(password, user.getPasswordHash())) {
             throw new BadRequestException(ErrorStatus.INVALID_PASSWORD);
         }
@@ -111,9 +114,17 @@ public class AuthServiceImpl implements AuthService {
         if (!jwtProvider.validateToken(refreshToken) || !refreshTokenStore.containsKey(refreshToken)) {
             throw new BadRequestException(ErrorStatus.INVALID_TOKEN);
         }
+        // 블랙리스트된 Refresh 토큰은 거부
+        if (tokenBlacklistService.isBlacklisted(refreshToken)) {
+            throw new BadRequestException(ErrorStatus.INVALID_TOKEN);
+        }
         String email = refreshTokenStore.get(refreshToken);
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new BadRequestException(ErrorStatus.USER_NOT_FOUND));
+        // 블랙리스트 사용자 차단
+        if (tokenBlacklistService.isUserBlacklisted(user.getId())) {
+            throw new UnAuthorizedException(ErrorStatus.USER_BLACKLISTED);
+        }
         String newAccessToken = jwtProvider.createAccessToken(user.getId(), user.getRole(), user.getEmail());
         tokenBlacklistService.storeToken(user.getId(), newAccessToken);
         Map<String, String> result = new HashMap<>();
@@ -123,11 +134,23 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public void logout(String accessToken, String refreshToken) {
+        // 로그아웃도 블랙리스트 사용자에 대해 금지 요구사항 반영
+        try {
+            String tokenToCheck = accessToken != null ? accessToken : refreshToken;
+            if (tokenToCheck != null && jwtProvider.validateToken(tokenToCheck)) {
+                Long uid = jwtProvider.getId(tokenToCheck);
+                if (uid != null && tokenBlacklistService.isUserBlacklisted(uid)) {
+                    throw new UnAuthorizedException(ErrorStatus.USER_BLACKLISTED);
+                }
+            }
+        } catch (Exception ignore) {
+            // 토큰 파싱 실패 시 기존 로직 진행
+        }
         if (accessToken != null && jwtProvider.validateToken(accessToken)) {
-            tokenBlacklist.put(accessToken, System.currentTimeMillis());
+            tokenBlacklistService.blacklist(accessToken);
         }
         if (refreshToken != null && jwtProvider.validateToken(refreshToken)) {
-            tokenBlacklist.put(refreshToken, System.currentTimeMillis());
+            tokenBlacklistService.blacklist(refreshToken);
             refreshTokenStore.remove(refreshToken);
         }
     }

@@ -23,7 +23,7 @@ public class InvitePublicController {
 
     @Operation(summary = "초대 수락 및 계정 활성화", description = "초대 토큰과 비밀번호로 계정을 활성화합니다.")
     @ApiResponses({
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "초대 수락 및 계정 활성화 성공"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "초대 수락 및 계정 활성화 성공"),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "잘못된 요청 또는 정책 위반"),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "중복/만료/이미 사용된 초대")
     })
@@ -33,6 +33,6 @@ public class InvitePublicController {
         Map<String, String> response = new HashMap<>();
         response.put("email", email);
         // 200 OK로 반환
-        return ApiResponse.success(SuccessStatus.LOGIN_SUCCESS, response);
+        return ApiResponse.success(SuccessStatus.ACCEPT_SUCCESS, response);
     }
 }

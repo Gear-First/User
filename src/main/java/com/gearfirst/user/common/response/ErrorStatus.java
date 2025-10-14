@@ -19,8 +19,9 @@ public enum ErrorStatus {
     /** 401 UNAUTHORIZED */
     USER_UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "인증되지 않은 사용자입니다."),
     AUTH_BAD_CREDENTIALS(HttpStatus.UNAUTHORIZED, "자격 증명이 올바르지 않습니다."),
-    TOKEN_EXPIRED(HttpStatus.UNAUTHORIZED, "Access token expired"),
-    TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "Access token invalid or tampered"),
+    TOKEN_EXPIRED(HttpStatus.UNAUTHORIZED, "액세스 토큰이 만료되었습니다."),
+    TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "액세스 토큰이 유효하지 않거나 손상되었습니다."),
+    USER_BLACKLISTED(HttpStatus.UNAUTHORIZED, "차단된 사용자입니다. 관리자에게 문의하세요."),
 
     /** 404 NOT_FOUND */
     NOT_FOUND_MEMBER_EXCEPTION(HttpStatus.NOT_FOUND, "존재하지 않는 사용자 입니다."),

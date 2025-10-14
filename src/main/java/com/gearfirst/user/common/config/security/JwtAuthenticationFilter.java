@@ -31,6 +31,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = resolveToken(request);
         if (token != null && jwtProvider.validateToken(token) && !tokenBlacklistService.isBlacklisted(token)) {
             Long userId = jwtProvider.getId(token);
+            // 블랙리스트 사용자 차단: 인증 컨텍스트 설정하지 않음
+            if (userId != null && tokenBlacklistService.isUserBlacklisted(userId)) {
+                filterChain.doFilter(request, response);
+                return;
+            }
             String role = jwtProvider.getRole(token);
             String email = jwtProvider.getEmail(token);
             User principal = new User(

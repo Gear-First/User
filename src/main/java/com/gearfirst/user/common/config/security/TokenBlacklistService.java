@@ -2,6 +2,7 @@ package com.gearfirst.user.common.config.security;
 
 import org.springframework.stereotype.Service;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -11,6 +12,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 @Service
 public class TokenBlacklistService {
     private final Map<String, Long> blacklist = new ConcurrentHashMap<>();
+    // 사용자 자체 블랙리스트(세션 강제 종료 이후 로그인/재발급/로그아웃 모두 차단)
+    private final Set<Long> userBlacklist = java.util.Collections.newSetFromMap(new ConcurrentHashMap<Long, Boolean>());
 
     public void blacklist(String token) {
         blacklist.put(token, System.currentTimeMillis());
@@ -18,6 +21,19 @@ public class TokenBlacklistService {
 
     public boolean isBlacklisted(String token) {
         return blacklist.containsKey(token);
+    }
+
+    // 사용자 블랙리스트 관리
+    public void blacklistUser(Long userId) {
+        userBlacklist.add(userId);
+    }
+
+    public void unblacklistUser(Long userId) {
+        userBlacklist.remove(userId);
+    }
+
+    public boolean isUserBlacklisted(Long userId) {
+        return userBlacklist.contains(userId);
     }
 
     @Autowired
@@ -43,6 +59,8 @@ public class TokenBlacklistService {
             blacklist(token);
         }
         userTokenMap.remove(userId);
+        // 사용자 자체도 블랙리스트 처리하여 향후 로그인/재발급 등 차단
+        blacklistUser(userId);
     }
 
     public List<String> getAllTokens() {

@@ -63,7 +63,7 @@ class InviteControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    @DisplayName("초대 수락 성공: 200, email 반환 및 used_at 마킹")
+    @DisplayName("초대 수락 및 계정 생성 성공: 201, email 반환 및 used_at 마킹")
     void createUserByInvite_should_return_200_and_mark_used() throws Exception {
         // given: 사용되지 않고 만료되지 않은 초대 저장
         WhitelistInvite invite = new WhitelistInvite();
@@ -84,7 +84,7 @@ class InviteControllerTest {
                 .content(requestBody)
                 .with(csrf())
         )
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.email").value("acceptuser@example.com"));
     }
 

@@ -39,3 +39,4 @@ out/
 ### ECT ###
 
 .github/context/
+/docs/reference/project-context.md
