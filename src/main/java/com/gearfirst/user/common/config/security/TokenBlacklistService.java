@@ -1,19 +1,26 @@
 package com.gearfirst.user.common.config.security;
 
+import com.gearfirst.user.api.auth.util.JwtProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.List;
 import java.util.stream.Collectors;
-import com.gearfirst.user.api.auth.util.JwtProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 
 @Service
 public class TokenBlacklistService {
     private final Map<String, Long> blacklist = new ConcurrentHashMap<>();
+
     // 사용자 자체 블랙리스트(세션 강제 종료 이후 로그인/재발급/로그아웃 모두 차단)
     private final Set<Long> userBlacklist = java.util.Collections.newSetFromMap(new ConcurrentHashMap<Long, Boolean>());
+    // 토큰-사용자 매핑
+    private final Map<Long, List<String>> userTokenMap = new ConcurrentHashMap<>();
+    @Autowired
+    private JwtProvider jwtProvider;
+
 
     public void blacklist(String token) {
         blacklist.put(token, System.currentTimeMillis());
@@ -35,11 +42,6 @@ public class TokenBlacklistService {
     public boolean isUserBlacklisted(Long userId) {
         return userBlacklist.contains(userId);
     }
-
-    @Autowired
-    private JwtProvider jwtProvider;
-    // 토큰-사용자 매핑
-    private final Map<Long, List<String>> userTokenMap = new ConcurrentHashMap<>();
 
     public void storeToken(Long userId, String token) {
         userTokenMap.compute(userId, (k, v) -> {

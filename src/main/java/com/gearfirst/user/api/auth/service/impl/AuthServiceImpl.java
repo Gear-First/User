@@ -36,6 +36,7 @@ public class AuthServiceImpl implements AuthService {
     private UserBlacklistRepository userBlacklistRepository;
     private final JwtProvider jwtProvider;
     private final TokenBlacklistService tokenBlacklistService;
+
     // 임시 Refresh Token 저장소 (운영 시 Redis/DB로 대체)
     private final Map<String, String> refreshTokenStore = new ConcurrentHashMap<>();
 
