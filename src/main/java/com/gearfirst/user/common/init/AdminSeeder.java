@@ -34,6 +34,8 @@ public class AdminSeeder implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         try {
             Integer count = jdbcTemplate.queryForObject(
+                // language=SQL
+                //noinspection SqlNoDataSourceInspection
                 "select count(1) from users where email = ? and deleted_at is null",
                 Integer.class,
                 adminEmail
@@ -49,6 +51,8 @@ public class AdminSeeder implements ApplicationRunner {
         // Insert default admin user
         String hashed = passwordEncoder.encode(adminPassword);
         jdbcTemplate.update(
+            // language=SQL
+            //noinspection SqlNoDataSourceInspection
             "insert into users (email, name, phone, password_hash, role, status, enabled, created_at, updated_at) " +
                 "values (?,?,?,?, 'ROLE_ADMIN', 'ACTIVE', true, now(), now())",
             adminEmail,

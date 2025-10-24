@@ -14,7 +14,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
-import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationFilter;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 
 import javax.crypto.spec.SecretKeySpec;
@@ -76,8 +76,8 @@ public class SecurityConfig {
             )
             .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)));
 
-        // Add blacklist enforcement after Bearer token is processed (post-auth)
-        http.addFilterAfter(new BlacklistFilter(tokenBlacklistService), BearerTokenAuthenticationFilter.class);
+        // Add blacklist enforcement after authentication but before authorization
+        http.addFilterBefore(new BlacklistFilter(tokenBlacklistService), AuthorizationFilter.class);
 
         return http.build();
     }
