@@ -176,16 +176,9 @@ com.gearfirst.user
 ## 11. 공통 API 응답 규칙
 
 - 모든 API 응답은 `ApiResponse<T>` 형식을 따른다.
-- 성공 시:
+- 성공 시: `return ApiResponse.success(SuccessStatus.USER_CREATED, userResponse);`
 
-  ```java
-  return ApiResponse.success(SuccessStatus.USER_CREATED, userResponse);
-  ```
-- 실패 시:
-
-  ```java
-  throw new BadRequestException(ErrorStatus.INVALID_INVITE_TOKEN);
-  ```
+- 실패 시: `throw new BadRequestException(ErrorStatus.INVALID_INVITE_TOKEN);`
 
 ---
 
