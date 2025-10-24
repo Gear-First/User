@@ -105,7 +105,7 @@ com.gearfirst.user
 
 | 서브패키지       | 용도                     | 예시 클래스                                        |
 |-------------|------------------------|-----------------------------------------------|
-| `config`    | 외부 프레임워크 설정            | `SwaggerConfig`, `SecurityConfigSession`      |
+| `config`    | 외부 프레임워크 설정            | `SwaggerConfig`, `SecurityConfig`      |
 | `advice`    | 예외 처리 ControllerAdvice | `ControllerExceptionAdvice`                   |
 | `exception` | 전역/도메인별 예외             | `BaseException`, `BadRequestException`        |
 | `response`  | 공통 응답 구조               | `ApiResponse`, `ErrorStatus`, `SuccessStatus` |

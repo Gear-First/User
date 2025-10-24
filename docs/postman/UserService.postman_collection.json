@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "UserService - Local H2",
-    "description": "Phase1/Phase2 통합 플로우: 관리자 로그인 → 초대 → 초대 수락 → 유저 로그인 → 로그아웃/재발급 → 관리자 세션 관리 → 헬스체크",
+    "description": "JWT 플로우: 관리자 로그인 → 초대(비밀번호 포함) → 유저 로그인 → 재발급/로그아웃 → 관리자 토큰 관리 → 헬스체크",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -64,7 +64,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"name\": \"{{userName}}\",\n  \"role\": \"{{userRole}}\",\n  \"phone\": \"{{userPhone}}\"\n}"
+              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"name\": \"{{userName}}\",\n  \"role\": \"{{userRole}}\",\n  \"phone\": \"{{userPhone}}\",\n  \"password\": \"{{userPassword}}\"\n}"
             }
           },
           "event": [
@@ -78,55 +78,19 @@
                   "  pm.expect(pm.response.code).to.equal(201);",
                   "  pm.expect(json).to.have.property('success', true);",
                   "  pm.expect(json).to.have.property('data');",
-                  "  pm.expect(json.data).to.have.property('token');",
-                  "});",
-                  "pm.environment.set('inviteToken', json.data.token);",
-                  "if (json.data && json.data.expiresAt) { pm.environment.set('inviteExpiresAt', json.data.expiresAt); }"
-                ]
-              }
-            }
-          ]
-        },
-        
-        
-      ]
-    },
-    {
-      "name": "Phase2 - User",
-      "item": [
-        {
-          "name": "Accept Invite (Public)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {"key": "Content-Type", "value": "application/json"}
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/invites/accept",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "invites", "accept"]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"token\": \"{{inviteToken}}\",\n  \"password\": \"{{userPassword}}\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const json = pm.response.json();",
-                  "pm.test('Invite accepted', function () {",
-                  "  pm.expect(pm.response.code).to.equal(200);",
-                  "  pm.expect(json).to.have.property('success', true);",
+                  "  pm.expect(json.data).to.have.property('email');",
+                  "  pm.expect(json.data.email).to.eql(pm.environment.get('userEmail'));",
                   "});"
                 ]
               }
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "name": "Phase2 - User",
+      "item": [
         {
           "name": "User Login",
           "request": {
@@ -241,33 +205,33 @@
       ]
     },
     {
-      "name": "Admin - Session Management",
+      "name": "Admin - Token Management",
       "item": [
         {
-          "name": "Get User Sessions (ADMIN)",
+          "name": "Get User Tokens (ADMIN)",
           "request": {
             "method": "GET",
             "header": [
               {"key": "Authorization", "value": "Bearer {{adminAccessToken}}"}
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/admin/users/{{userId}}/sessions",
+              "raw": "{{baseUrl}}/api/v1/admin/users/{{userId}}/tokens",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "admin", "users", "{{userId}}", "sessions"]
+              "path": ["api", "v1", "admin", "users", "{{userId}}", "tokens"]
             }
           }
         },
         {
-          "name": "Revoke User Sessions (ADMIN)",
+          "name": "Revoke User Tokens (ADMIN)",
           "request": {
             "method": "POST",
             "header": [
               {"key": "Authorization", "value": "Bearer {{adminAccessToken}}"}
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/admin/users/{{userId}}/revoke-session",
+              "raw": "{{baseUrl}}/api/v1/admin/users/{{userId}}/revoke-tokens",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "admin", "users", "{{userId}}", "revoke-session"]
+              "path": ["api", "v1", "admin", "users", "{{userId}}", "revoke-tokens"]
             }
           }
         }

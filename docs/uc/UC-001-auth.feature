@@ -1,82 +1,40 @@
-Feature: Auth flows (invite, accept, login, admin actions)
+Feature: Auth flows (JWT-only, admin-provided password)
 
   Background:
-    Given system has Redis and Mail service available
+    Given the system runs in stateless mode (no server sessions, no Redis)
 
-  Scenario: Admin sends an invite
-    Given admin is authenticated
-    When admin POSTs /admin/invites with valid payload
-    Then an invite token is created with TTL 48h
-    And an email is sent to the invited address
+  Scenario: Admin creates a user by invite with password
+    Given admin is authenticated with ROLE_ADMIN
+    When admin POSTs /api/v1/admin/invites with { email, name, role, password }
+    Then the user is created and enabled immediately
 
-  Scenario: User accepts invite and sets password
-    Given a valid and unused invite token
-    When user POSTs /invites/accept with strong password
-    Then a user account is created/enabled
-    And invite is marked as used
+  Scenario: User logs in and receives JWTs
+    Given an enabled user exists with email and password
+    When user POSTs /api/v1/auth/login with correct credentials
+    Then accessToken and refreshToken are issued
 
-  Scenario: Session login succeeds
-    Given an enabled user
-    When user POSTs /auth/login with correct credentials
-    Then server-side session is established
+  Scenario: User accesses an ADMIN-protected endpoint without ADMIN role
+    Given a valid access token with ROLE_USER
+    When user POSTs /api/v1/admin/invites
+    Then the request is rejected with 403 Forbidden
 
-  Scenario: Admin soft-deletes a user
-    Given an active user
-    When admin DELETEs /admin/users/{id} with reason
-    Then user status becomes SOFT_DELETED
-    And all sessions/tokens are revoked
-
-  Scenario: Admin restores a soft-deleted user
-    Given a user in SOFT_DELETED status
-    When admin POSTs /admin/users/{id}/restore
-    Then user status becomes ACTIVE
-
-  Scenario: Admin blacklists a user
-    Given an active user
-    When admin POSTs /admin/blacklist with reason (and optional expiry)
-    Then a blacklist entry is created
-    And the user cannot log in
-    And existing sessions/tokens are revoked
-
-  Scenario: Admin revokes blacklist
-    Given an active blacklist entry
-    When admin POSTs /admin/blacklist/{id}/revoke
-    Then the entry is revoked
-    And the user may log in again (status ACTIVE)
-
-  Scenario: User receives JWT on login
-    Given an enabled user
-    When user POSTs /auth/login with correct credentials
-    Then a JWT access token and refresh token are issued
-
-  Scenario: User accesses protected resource with JWT
-    Given a valid JWT access token
-    When user GETs /api/protected-resource with Authorization header
-    Then the resource is returned
-
-  Scenario: User refreshes JWT token
+  Scenario: User refreshes access token
     Given a valid refresh token
-    When user POSTs /auth/token/refresh
+    When user POSTs /api/v1/auth/reissue with refreshToken
     Then a new access token is issued
 
-  Scenario: User logout invalidates refresh token
-    Given a valid refresh token
-    When user POSTs /auth/logout
-    Then the refresh token is revoked
-    And access with the old token is denied
+  Scenario: User logout blacklists tokens
+    Given valid access and refresh tokens
+    When user POSTs /api/v1/auth/logout with tokens
+    Then the provided tokens become blacklisted
+    And subsequent access with those tokens is rejected with 401
 
-  Scenario: Expired or invalid JWT is rejected
-    Given an expired or tampered JWT
-    When user accesses any protected endpoint
-    Then the request is rejected with 401 Unauthorized
+  Scenario: Admin lists a user's tokens
+    Given admin has a valid access token with ROLE_ADMIN
+    When admin GETs /api/v1/admin/users/{id}/tokens
+    Then a list of token strings is returned
 
-  Scenario: Admin can view active sessions/tokens for a user
-    Given an active user
-    When admin GETs /admin/users/{id}/sessions
-    Then a list of active sessions/tokens is returned
-
-  Scenario: Admin forcibly revokes a user's token/session
-    Given an active user with valid tokens
-    When admin POSTs /admin/users/{id}/revoke-session
-    Then all tokens/sessions for the user are revoked
-    And the user is logged out from all devices
+  Scenario: Admin revokes a user's tokens
+    Given admin has a valid access token with ROLE_ADMIN
+    When admin POSTs /api/v1/admin/users/{id}/revoke-tokens
+    Then all tokens for that user are blacklisted

@@ -1,11 +1,72 @@
 openapi: 3.0.3
 info:
-  title: user-service auth API
-  version: 0.1.0
+  title: Gearfirst user-service API
+  version: 1.0.0
+servers:
+  - url: /
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    InviteCreateRequest:
+      type: object
+      required: [email, name, role, password]
+      properties:
+        email: { type: string, format: email }
+        name: { type: string }
+        phone: { type: string }
+        role:  { type: string, enum: [ADMIN, BRANCH, WAREHOUSE] }
+        password: { type: string, minLength: 8, description: "Admin-provided initial password" }
+    InviteResponse:
+      type: object
+      properties:
+        token: { type: string, nullable: true }
+        email: { type: string, format: email }
+        expiresAt: { type: string, nullable: true }
+    LoginResponse:
+      type: object
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        email: { type: string }
+        name: { type: string }
+        role: { type: string }
+    ReissueResponse:
+      type: object
+      properties:
+        accessToken: { type: string }
+    ApiResponseInvite:
+      type: object
+      properties:
+        status: { type: integer }
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          $ref: '#/components/schemas/InviteResponse'
+    ApiResponseLogin:
+      type: object
+      properties:
+        status: { type: integer }
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          $ref: '#/components/schemas/LoginResponse'
+    ApiResponseReissue:
+      type: object
+      properties:
+        status: { type: integer }
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          $ref: '#/components/schemas/ReissueResponse'
 paths:
-  /admin/invites:
+  /api/v1/admin/invites:
     post:
-      summary: Create invite
+      summary: Create user (admin invite with password)
+      security: [{ bearerAuth: [] }]
       requestBody:
         required: true
         content:
@@ -18,92 +79,92 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/InviteResponse'
-
-  /invites/accept:
+                $ref: '#/components/schemas/ApiResponseInvite'
+  /api/v1/admin/users/{id}/tokens:
+    get:
+      summary: List tokens for a user (admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+  /api/v1/admin/users/{id}/revoke-tokens:
     post:
-      summary: Accept invite and set password
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/InviteAcceptRequest'
+      summary: Revoke all tokens for a user (admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, format: int64 }
       responses:
         '200': { description: OK }
-
-  /auth/login:
+  /api/v1/auth/login:
     post:
-      summary: Session login (form or JSON-to-form adapter)
-      responses: { '200': { description: OK } }
-
-  /admin/users/{id}:
-    delete:
-      summary: Soft delete a user
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer, format: int64 }
-      responses: { '200': { description: OK } }
-
-  /admin/users/{id}/restore:
-    post:
-      summary: Restore a soft-deleted user
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer, format: int64 }
-      responses: { '200': { description: OK } }
-
-  /admin/blacklist:
-    post:
-      summary: Add to blacklist
+      summary: JWT login
       requestBody:
         required: true
         content:
-          application/json:
+          application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/BlacklistAddRequest'
-      responses: { '201': { description: Created } }
-
-  /admin/blacklist/{id}/revoke:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseLogin'
+  /api/v1/auth/reissue:
     post:
-      summary: Revoke a blacklist entry
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema: { type: integer, format: int64 }
-      responses: { '200': { description: OK } }
-
-components:
-  schemas:
-    InviteCreateRequest:
-      type: object
-      required: [email, name, role]
-      properties:
-        email: { type: string, format: email }
-        name: { type: string }
-        phone: { type: string }
-        role:  { type: string, enum: [ADMIN, BRANCH, WAREHOUSE] }
-    InviteResponse:
-      type: object
-      properties:
-        inviteId: { type: integer, format: int64 }
-        status:   { type: string }
-    InviteAcceptRequest:
-      type: object
-      required: [token, password]
-      properties:
-        token: { type: string }
-        password: { type: string, minLength: 8 }
-    BlacklistAddRequest:
-      type: object
-      required: [reason]
-      properties:
-        userId: { type: integer, format: int64 }
-        email:  { type: string, format: email }
-        reason: { type: string }
-        expiresAt: { type: string, format: date-time }
+      summary: Reissue access token (with refresh token)
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseReissue'
+  /api/v1/auth/logout:
+    post:
+      summary: Logout (blacklist access/refresh tokens)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                accessToken: { type: string }
+                refreshToken: { type: string }
+      responses:
+        '200': { description: OK }
+  /api/v1/health:
+    get:
+      summary: Health check
+      responses:
+        '200': { description: OK }
