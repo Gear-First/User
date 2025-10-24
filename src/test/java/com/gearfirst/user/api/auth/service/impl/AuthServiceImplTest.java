@@ -6,16 +6,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.gearfirst.user.api.auth.dto.request.InviteAcceptRequest;
 import com.gearfirst.user.api.auth.dto.response.LoginResponseDto;
 import com.gearfirst.user.api.auth.entity.User;
-import com.gearfirst.user.api.auth.entity.WhitelistInvite;
 import com.gearfirst.user.api.auth.repository.UserRepository;
 import com.gearfirst.user.api.auth.repository.WhitelistInviteRepository;
 import com.gearfirst.user.api.auth.util.JwtProvider;
 import com.gearfirst.user.common.config.security.TokenBlacklistService;
 import com.gearfirst.user.common.exception.BadRequestException;
-import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,79 +43,47 @@ class AuthServiceImplTest {
     }
 
     @Test
-    @DisplayName("정상 초대 수락: 유저 생성 및 usedAt 마킹")
-    void acceptInvite_success() {
-        WhitelistInvite invite = new WhitelistInvite();
-        invite.setEmail("test@example.com");
-        invite.setName("테스터");
-        invite.setRole("ROLE_USER");
-        invite.setToken("token-123");
-        invite.setExpiresAt(Instant.now().plusSeconds(3600));
-        when(whitelistInviteRepository.findByToken("token-123")).thenReturn(Optional.of(invite));
+    @DisplayName("관리자 초대 생성 성공: 사용자 즉시 생성")
+    void createInvite_success_creates_user() {
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.empty());
         when(passwordEncoder.encode(any())).thenReturn("ENCODED");
         when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
 
-        InviteAcceptRequest req = new InviteAcceptRequest("token-123", "Test1234!");
-        String email = authService.acceptInvite(req);
+        com.gearfirst.user.api.admin.dto.InviteCreateRequest req = new com.gearfirst.user.api.admin.dto.InviteCreateRequest();
+        req.setEmail("test@example.com");
+        req.setName("테스터");
+        req.setRole("USER");
+        req.setPhone(null);
+        req.setPassword("Test1234!");
 
-        assertThat(email).isEqualTo("test@example.com");
-        assertThat(invite.getUsedAt()).isNotNull();
+        com.gearfirst.user.api.auth.dto.response.InviteResponse res = authService.createInvite(req);
+        assertThat(res.getEmail()).isEqualTo("test@example.com");
         verify(userRepository).save(any(User.class));
-        verify(whitelistInviteRepository).save(invite);
     }
 
     @Test
-    @DisplayName("이미 사용된 초대 토큰 예외")
-    void acceptInvite_alreadyUsed() {
-        WhitelistInvite invite = new WhitelistInvite();
-        invite.setEmail("test@example.com");
-        invite.setToken("token-123");
-        invite.setExpiresAt(Instant.now().plusSeconds(3600));
-        invite.setUsedAt(Instant.now());
-        when(whitelistInviteRepository.findByToken("token-123")).thenReturn(Optional.of(invite));
-        InviteAcceptRequest req = new InviteAcceptRequest("token-123", "Test1234!");
-        assertThatThrownBy(() -> authService.acceptInvite(req))
+    @DisplayName("관리자 초대 생성 실패: 중복 이메일")
+    void createInvite_duplicate_email() {
+        when(userRepository.findByEmail("dup@example.com")).thenReturn(Optional.of(new User()));
+        com.gearfirst.user.api.admin.dto.InviteCreateRequest req = new com.gearfirst.user.api.admin.dto.InviteCreateRequest();
+        req.setEmail("dup@example.com");
+        req.setName("중복");
+        req.setRole("USER");
+        req.setPassword("Test1234!");
+        assertThatThrownBy(() -> authService.createInvite(req))
                 .isInstanceOf(BadRequestException.class);
     }
 
     @Test
-    @DisplayName("만료된 초대 토큰 예외")
-    void acceptInvite_expired() {
-        WhitelistInvite invite = new WhitelistInvite();
-        invite.setEmail("test@example.com");
-        invite.setToken("token-123");
-        invite.setExpiresAt(Instant.now().minusSeconds(10));
-        when(whitelistInviteRepository.findByToken("token-123")).thenReturn(Optional.of(invite));
-        InviteAcceptRequest req = new InviteAcceptRequest("token-123", "Test1234!");
-        assertThatThrownBy(() -> authService.acceptInvite(req))
-                .isInstanceOf(BadRequestException.class);
-    }
-
-    @Test
-    @DisplayName("이미 가입된 이메일 예외")
-    void acceptInvite_emailDuplicate() {
-        WhitelistInvite invite = new WhitelistInvite();
-        invite.setEmail("test@example.com");
-        invite.setToken("token-123");
-        invite.setExpiresAt(Instant.now().plusSeconds(3600));
-        when(whitelistInviteRepository.findByToken("token-123")).thenReturn(Optional.of(invite));
-        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(new User()));
-        InviteAcceptRequest req = new InviteAcceptRequest("token-123", "Test1234!");
-        assertThatThrownBy(() -> authService.acceptInvite(req))
-                .isInstanceOf(BadRequestException.class);
-    }
-
-    @Test
-    @DisplayName("비밀번호 정책 위반 예외")
-    void acceptInvite_passwordPolicy() {
-        WhitelistInvite invite = new WhitelistInvite();
-        invite.setEmail("test@example.com");
-        invite.setToken("token-123");
-        invite.setExpiresAt(Instant.now().plusSeconds(3600));
-        when(whitelistInviteRepository.findByToken("token-123")).thenReturn(Optional.of(invite));
-        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.empty());
-        InviteAcceptRequest req = new InviteAcceptRequest("token-123", "weak");
-        assertThatThrownBy(() -> authService.acceptInvite(req))
+    @DisplayName("관리자 초대 생성 실패: 비밀번호 정책 위반")
+    void createInvite_password_policy_violation() {
+        when(userRepository.findByEmail("pw@example.com")).thenReturn(Optional.empty());
+        com.gearfirst.user.api.admin.dto.InviteCreateRequest req = new com.gearfirst.user.api.admin.dto.InviteCreateRequest();
+        req.setEmail("pw@example.com");
+        req.setName("비번");
+        req.setRole("USER");
+        req.setPassword("weak");
+        assertThatThrownBy(() -> authService.createInvite(req))
                 .isInstanceOf(BadRequestException.class);
     }
 

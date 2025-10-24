@@ -14,4 +14,6 @@ public class InviteCreateRequest {
     private String name;
     private String role;
     private String phone;
+    // Admin sets initial password at invite time (policy enforced in service)
+    private String password;
 }

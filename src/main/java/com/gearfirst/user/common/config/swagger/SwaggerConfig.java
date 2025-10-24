@@ -12,7 +12,6 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class SwaggerConfig {
 
-    private static final String COOKIE_AUTH = "cookieAuth";
     private static final String BEARER_AUTH = "bearerAuth";
 
     @Bean
@@ -21,12 +20,6 @@ public class SwaggerConfig {
         server.setUrl("/");
 
         Components components = new Components()
-                // Session login via JSESSIONID cookie (login at /login form)
-                .addSecuritySchemes(COOKIE_AUTH, new SecurityScheme()
-                        .type(SecurityScheme.Type.APIKEY)
-                        .in(SecurityScheme.In.COOKIE)
-                        .name("JSESSIONID")
-                        .description("Session cookie set after logging in at /login"))
                 // JWT Bearer for /api/** endpoints
                 .addSecuritySchemes(BEARER_AUTH, new SecurityScheme()
                         .type(SecurityScheme.Type.HTTP)
@@ -43,9 +36,8 @@ public class SwaggerConfig {
                         .version("1.0.0"))
                 .addServersItem(server);
 
-        // Add global security so the Authorize button appears; requests will include whichever is provided
-        api.addSecurityItem(new SecurityRequirement().addList(COOKIE_AUTH))
-           .addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH));
+        // Add global Bearer security so the Authorize button appears
+        api.addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH));
 
         return api;
     }

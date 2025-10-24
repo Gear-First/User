@@ -19,10 +19,10 @@ public class AdminSeeder implements ApplicationRunner {
     private final JdbcTemplate jdbcTemplate;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${jwt.admin.email:admin@gearfirst.local}")
+    @Value("${jwt.admin.email}")
     private String adminEmail;
 
-    @Value("${jwt.admin.password:Admin!234}")
+    @Value("${jwt.admin.password}")
     private String adminPassword;
 
     public AdminSeeder(JdbcTemplate jdbcTemplate, PasswordEncoder passwordEncoder) {
